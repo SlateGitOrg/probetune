@@ -1,0 +1,101 @@
+# Three Deployments used by the tests and the README example.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-api
+  namespace: payments
+spec:
+  replicas: 6
+  selector:
+    matchLabels: {app: payments-api}
+  template:
+    metadata:
+      labels: {app: payments-api}
+    spec:
+      containers:
+        - name: app
+          image: registry.example.com/payments/payments-api:4.12.0
+          ports:
+            - containerPort: 8080
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-api
+spec:
+  selector: {app: payments-api}
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quotes-svc
+  namespace: markets
+spec:
+  replicas: 4
+  selector:
+    matchLabels: {app: quotes-svc}
+  template:
+    metadata:
+      labels: {app: quotes-svc}
+    spec:
+      containers:
+        - name: app
+          image: registry.example.com/markets/quotes-svc:2.3.1
+          ports:
+            - containerPort: 8080
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /ready, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger-batch
+  namespace: ledger
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: ledger-batch}
+  template:
+    metadata:
+      labels: {app: ledger-batch}
+    spec:
+      containers:
+        - name: app
+          image: registry.example.com/ledger/ledger-batch:7.0.4
+          ports:
+            - containerPort: 8080
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
